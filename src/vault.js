@@ -25,10 +25,34 @@ function seal(password, data) {
   });
 }
 
+function flush(target, flags, contents) {
+  const handle = fs.openSync(target, flags, 0o600);
+  try {
+    if (contents !== undefined) fs.writeFileSync(handle, contents);
+    fs.fsyncSync(handle);
+  } finally {
+    fs.closeSync(handle);
+  }
+}
+
+// Puts a fully written file in place, so a crash cannot leave half a vault behind.
+function writeSafely(file, contents, place) {
+  const temporary = `${file}.${process.pid}.tmp`;
+  try {
+    flush(temporary, 'wx', contents);
+    place(temporary, file);
+    // Windows cannot flush a directory.
+    if (process.platform !== 'win32') flush(path.dirname(file), 'r');
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
+}
+
 function createVault(file, password, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   try {
-    fs.writeFileSync(file, seal(password, data), { mode: 0o600, flag: 'wx' });
+    // Unlike a rename, a link never replaces an existing file.
+    writeSafely(file, seal(password, data), fs.linkSync);
   } catch (error) {
     if (error.code === 'EEXIST') throw new UserError('A vault already exists');
     throw error;
@@ -51,11 +75,10 @@ function openVault(file, password) {
   }
 }
 
-// Writes to a temporary file first, so a crash cannot leave half a vault behind.
 function saveVault(file, password, data) {
-  const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, seal(password, data), { mode: 0o600, flag: 'wx' });
-  fs.renameSync(temporary, file);
+  // Write through a symlink, so that the link is kept and its target updated.
+  const target = fs.existsSync(file) ? fs.realpathSync(file) : file;
+  writeSafely(target, seal(password, data), fs.renameSync);
 }
 
 module.exports = { createVault, openVault, saveVault };

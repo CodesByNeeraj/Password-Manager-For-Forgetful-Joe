@@ -52,6 +52,22 @@ test('the file is readable by its owner only', () => {
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 });
 
+test('a symlinked vault stays a link and its target is updated', () => {
+  const target = path.join(dir, 'target.json');
+  createVault(target, 'correct-horse', { answer: 'ipoh', accounts: [] });
+  const link = path.join(dir, 'link.json');
+  fs.symlinkSync(target, link);
+  saveVault(link, 'correct-horse', data);
+  assert.ok(fs.lstatSync(link).isSymbolicLink());
+  assert.deepEqual(openVault(target, 'correct-horse'), data);
+});
+
+test('a failed save leaves no temporary file behind', () => {
+  fs.mkdirSync(file, { recursive: true }); // a directory cannot be replaced by a file
+  assert.throws(() => saveVault(file, 'correct-horse', data));
+  assert.deepEqual(fs.readdirSync(path.dirname(file)), ['vault.json']);
+});
+
 test('an existing vault is not overwritten', () => {
   createVault(file, 'correct-horse', data);
   assert.throws(() => createVault(file, 'other', data), /A vault already exists/);

@@ -118,6 +118,24 @@ test('update and delete change what is stored', async () => {
   assert.match((await pm(['list'], 'correct-horse')).out, /No accounts saved/);
 });
 
+test('a command does not undo one that finished while it was waiting', async () => {
+  await init();
+  const answers = ['correct-horse'];
+  await run(['add', 'google'], {
+    vaultPath: path.join(dir, 'vault.json'),
+    // While the first command waits for its password, a second one runs.
+    ask: async () => {
+      if (answers.length) return answers.shift();
+      await pm(['add', 'facebook'], 'correct-horse', 'second');
+      return 'first';
+    },
+    out: () => {},
+    err: () => {},
+    onInterrupt: () => {},
+  });
+  assert.equal((await pm(['list'], 'correct-horse')).out, 'facebook\ngoogle\n');
+});
+
 test('unknown commands and missing names print usage', async () => {
   for (const argv of [[], ['nope'], ['add'], ['list', 'extra'], ['--bad']]) {
     const result = await pm(argv);

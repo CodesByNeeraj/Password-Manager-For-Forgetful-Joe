@@ -21,7 +21,8 @@ process.on('SIGTERM', interrupt);
 
 // Opened at the first prompt, so commands that never prompt do not wait on stdin.
 function openInput() {
-  input = readline.createInterface({ input: process.stdin, output: muted, terminal });
+  // No history, or the Up arrow would fill a hidden prompt with an earlier secret.
+  input = readline.createInterface({ input: process.stdin, output: muted, terminal, historySize: 0 });
   // On a terminal, Ctrl-C arrives here as a key press and not as a signal.
   input.on('SIGINT', interrupt);
   // Ignore Ctrl-Z, which would suspend with a password still showing.

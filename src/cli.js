@@ -31,7 +31,13 @@ async function unlock(io) {
   if (!fs.existsSync(io.vaultPath)) throw new UserError('No vault found. Run pm init');
   const password = await io.ask('Master password: ');
   const data = openVault(io.vaultPath, password);
-  return { data, save: () => saveVault(io.vaultPath, password, data) };
+  // Re-reads before changing, as another command may have saved while this one waited at a prompt.
+  const save = (change) => {
+    const latest = openVault(io.vaultPath, password);
+    change(latest);
+    saveVault(io.vaultPath, password, latest);
+  };
+  return { data, save };
 }
 
 // Unlocks, checks the account exists, then asks the hometown question.
@@ -62,16 +68,15 @@ const commands = {
   },
 
   async update(io, account) {
-    const { data, save, entry } = await challenge(io, account);
-    entries.updateEntry(data, account, await io.ask('New password: '));
-    save();
+    const { save, entry } = await challenge(io, account);
+    const password = await io.ask('New password: ');
+    save((latest) => entries.updateEntry(latest, account, password));
     io.out(`Updated ${entry.name}\n`);
   },
 
   async delete(io, account) {
-    const { data, save, entry } = await challenge(io, account);
-    entries.removeEntry(data, account);
-    save();
+    const { save, entry } = await challenge(io, account);
+    save((latest) => entries.removeEntry(latest, account));
     io.out(`Deleted ${entry.name}\n`);
   },
 
@@ -84,8 +89,8 @@ const commands = {
   async add(io, account) {
     const { data, save } = await unlock(io);
     assertNew(data, account);
-    addEntry(data, account, await io.ask('Password to save: '));
-    save();
+    const password = await io.ask('Password to save: ');
+    save((latest) => addEntry(latest, account, password));
     io.out(`Added ${account.trim()}\n`);
   },
 };
