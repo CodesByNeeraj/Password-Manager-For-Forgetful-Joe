@@ -115,6 +115,7 @@ This moves the finished specs into `openspec/specs/`, which describes what your 
 | Check | When it runs | Can it block? |
 | --- | --- | --- |
 | Specs and code are not edited together | When Claude edits a file | Yes |
+| Specs and code are not committed together | Every commit, except merges | Yes |
 | No secrets in the commit | Every commit | Yes |
 | Commit message follows [Conventional Commits](https://www.conventionalcommits.org) | Every commit | Yes |
 | Security scan with Opengrep | When a scenario passes | No, Claude is asked to run it |

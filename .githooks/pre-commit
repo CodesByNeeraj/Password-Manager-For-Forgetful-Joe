@@ -1,6 +1,22 @@
 #!/bin/sh
-# Block commits whose staged changes contain secrets.
+# Block commits that mix specs and code, or whose staged changes contain secrets.
 # Enable once per clone: git config core.hooksPath .githooks
+
+# Same zones as .claude/hooks/zone-guard.sh. Skipped for merges, which may bring in both.
+if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  zones=$(git -c core.quotepath=off diff --cached --name-only --no-renames | while IFS= read -r path; do
+    case "$path" in
+      (tasks.md | */tasks.md | README.md | CLAUDE.md) ;;
+      (openspec/* | '"openspec/'*) echo specs ;;
+      (*) echo code ;;
+    esac
+  done | sort -u)
+
+  if [ "$(printf '%s\n' "$zones" | grep -c .)" -gt 1 ]; then
+    echo "This commit mixes specs (openspec/) and code. Commit them separately." >&2
+    exit 1
+  fi
+fi
 
 if ! command -v betterleaks >/dev/null 2>&1; then
   echo "betterleaks is not installed, so secrets cannot be checked. Install it: brew install betterleaks" >&2
