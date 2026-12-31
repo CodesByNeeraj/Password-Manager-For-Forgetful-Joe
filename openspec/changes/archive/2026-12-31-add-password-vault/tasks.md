@@ -50,4 +50,4 @@ View, update, delete:
 ## 3. Completion
 
 - [x] 3.1 Run the full suite: every scenario passes, zero pending or undefined steps, HTML report generated
-- [ ] 3.2 Check by hand that typed secrets are not echoed, and a viewed password is gone from screen and scrollback after Enter and after Ctrl-C
+- [x] 3.2 Check by hand that typed secrets are not echoed, and a viewed password is gone from screen and scrollback after Enter and after Ctrl-C
