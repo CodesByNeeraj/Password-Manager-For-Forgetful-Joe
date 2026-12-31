@@ -1,207 +1,102 @@
-# SDD-BDD-TDD Harness
+# Password Manager for Forgetful Joe
 
-A starting point for building software with Claude Code, where you agree what to build before any code is written, and tests prove it works.
+## About
 
-It is a template. It has no app in it. You add your own.
+`pm` is a password manager that runs in the terminal. It saves one password per account name, such as `google` or `facebook`.
 
-## What it does
+- Your passwords are stored in one encrypted file, `~/.forgetful-joe/vault.json`.
+- Every command asks for your master password.
+- To view, change or delete a password, you must also answer: "Tell me the name of your mother's hometown".
 
-The harness joins three ways of working into one loop:
+Good to know before you trust it with real passwords:
 
-| Layer | Question it answers | Tool |
-| --- | --- | --- |
-| SDD (spec driven) | What are we building, and why? | OpenSpec |
-| BDD (behavior driven) | How should it behave? | Given / When / Then scenarios, run by cucumber-js |
-| TDD (test driven) | Does each small piece work? | Unit tests, written before the code |
+- You cannot change the master password or hometown answer yet.
+- The hometown question is a second check for someone at your unlocked computer. The master password is what encrypts the file.
+- There is no limit on wrong guesses, so pick a long master password.
 
-The loop looks like this:
+## How to use
 
-```
-You describe a feature
-  -> Claude writes the proposal, specs, design and tasks     (SDD)
-  -> you review them, then commit
-  -> pick one step from a scenario
-       -> its acceptance test fails                          (BDD)
-            -> unit test fails, write code, it passes        (TDD, repeat)
-       -> the step passes, commit
-  -> the whole scenario passes, review and security scan
-  -> all scenarios pass, archive the change
-```
-
-## What you need
-
-Install these once on your machine:
-
-| Tool | Why | Install (macOS) |
-| --- | --- | --- |
-| [Claude Code](https://claude.com/claude-code) | Does the work | See the link |
-| [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Manages specs and changes | `curl -fsSL https://openspec.dev/cli/install.sh \| sh` |
-| Node.js 22 or later | Runs the tests | [nodejs.org](https://nodejs.org) |
-| jq | Used by the spec and code guard | `brew install jq` |
-| [Betterleaks](https://github.com/betterleaks/betterleaks) | Stops secrets being committed | `brew install betterleaks` |
-| [Opengrep](https://github.com/opengrep/opengrep) | Scans code for security problems | `curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh \| bash` |
-
-This template was set up and tested on macOS. On Windows, check that the links in `.claude/skills/` work, and run the hooks from Git Bash.
-
-## Setup
-
-1. On GitHub, click **Use this template** to create your own repo, or clone this one.
-2. Turn on the Git hooks. You need to do this once in every clone:
-
-   ```bash
-   git config core.hooksPath .githooks
-   ```
-
-3. Add a `.gitignore` containing `node_modules/`, then commit it.
-4. Start Claude Code in the repo folder.
-
-## How to use it
-
-### 1. Plan a feature
-
-```
-/openspec-propose "describe your feature here"
-```
-
-Start small. One slice of a feature works better than the whole thing.
-
-Claude creates a folder in `openspec/changes/` with four parts. Read them in this order:
-
-1. `proposal.md`: why you are building it
-2. `specs/.../spec.md`: what it should do, as Given / When / Then scenarios
-3. `design.md`: how to build it, including which parts get unit tests
-4. `tasks.md`: the checklist
-
-Check that each rule has a success case and a failure case. This is the best time to change your mind.
-
-### 2. Commit the plan
-
-Ask Claude to commit it. The guard will not allow code edits while spec changes are uncommitted.
-
-### 3. Build it
-
-```
-/openspec-apply-change
-```
-
-Claude works through one step at a time: failing acceptance test, then unit tests and code, then commit.
-
-The first feature also creates `acceptance-tests/` and the basic app. After that you can run the acceptance tests yourself:
+You need [Node.js](https://nodejs.org) 22 or later.
 
 ```bash
-cd acceptance-tests && npm test
+git clone https://github.com/CodesByNeeraj/Password-Manager-For-Forgetful-Joe.git
+cd Password-Manager-For-Forgetful-Joe
+npm link   # once, so that `pm` works from any folder
+pm init    # once, to set your master password and hometown
 ```
 
-A report is written to `acceptance-tests/reports/`.
-
-### 4. Finish
-
-```
-/openspec-archive-change
-```
-
-This moves the finished specs into `openspec/specs/`, which describes what your app does today. Commit the result.
-
-### Other commands
-
-| Command | Use it to |
+| To | Run |
 | --- | --- |
-| `/openspec-explore` | Think an idea through before planning it |
-| `/openspec-update-change` | Change a plan you already made |
-| `/openspec-sync-specs` | Copy a change's specs into the main specs without archiving |
+| Save a password | `pm add google` |
+| List your accounts | `pm list` |
+| View a password | `pm view google`, then press Enter to hide it |
+| Change a password | `pm update google` |
+| Delete a password | `pm delete google` |
 
-## What is checked, and when
+Nothing shows while you type at a prompt, not even dots. Account names and the hometown answer ignore capital letters.
 
-| Check | When it runs | Can it block? |
-| --- | --- | --- |
-| Specs and code are not edited together | When Claude edits a file | Yes |
-| Specs and code are not committed together | Every commit, except merges | Yes |
-| No secrets in the commit | Every commit | Yes |
-| Commit message follows [Conventional Commits](https://www.conventionalcommits.org) | Every commit | Yes |
-| Security scan with Opengrep | When a scenario passes | No, Claude is asked to run it |
-| Tests first, one step at a time | While building | No, Claude is asked to do it |
-
-"Claude is asked to" means it is written in the instructions. Claude can still miss it, so keep an eye on the work.
-
-The guard only covers Claude's file edits. It does not cover shell commands or your own edits. There is no CI yet, so nothing is checked on GitHub after you push.
-
-To run the security scan yourself:
+To try it without touching your real vault, point `PM_VAULT` at another file:
 
 ```bash
-opengrep scan --error --config security/rules.yaml --exclude=security --exclude=.agents .
+export PM_VAULT=/tmp/pm-trial.json
 ```
 
-## Folders explained
+## How to make it your own
 
-```
-.
-├── .agents/skills/     Instructions Claude follows (the real files)
-├── .claude/            Claude Code settings
-│   ├── skills/         Links to .agents/skills, so Claude Code finds them
-│   ├── hooks/          zone-guard.sh, which keeps spec and code edits apart
-│   └── settings.json   Turns the guard on
-├── .githooks/          Checks that run when you commit
-├── openspec/           The specs
-│   ├── config.yaml     Ties SDD, BDD and TDD together
-│   ├── specs/          What the app does today
-│   ├── changes/        Work in progress, and an archive of finished work
-│   └── schemas/        Which documents OpenSpec writes for each change
-├── security/           Opengrep rules, and examples that test them
-├── CLAUDE.md           Short rules Claude reads at the start of every session
-├── LICENSE
-└── README.md
-```
+### Set up
 
-### Skills in `.agents/skills/`
+Besides Node.js, you need:
 
-| Skill | What it teaches Claude | Source |
-| --- | --- | --- |
-| `openspec`, `openspec-*` | How to propose, build, update and archive changes | OpenSpec |
-| `spec-as-source` | Specs come first and drive the code | intent-driven-dev |
-| `gherkin-authoring` | How to write good scenarios, including failure cases | intent-driven-dev, with one rule added |
-| `acceptance-test-authoring` | How to run scenarios as tests | intent-driven-dev |
-| `tdd` | How to write unit tests before code | Matt Pocock |
-| `codebase-design` | How to design code that is easy to test | Matt Pocock |
-| `opengrep` | How to scan code and write security rules | Opengrep |
-
-### `openspec/config.yaml`
-
-This is the file to edit if you want to change how the loop works.
-
-| Setting | What it does |
+| Tool | Why |
 | --- | --- |
-| `schema` | Which set of documents each change gets |
-| `skillsScope` | Keeps the OpenSpec skills inside this repo |
-| `stack` | Language for the acceptance tests |
-| `context` | Background Claude reads at every step |
-| `rules` | How to write each document |
-| `operations` | How to build: the loop itself |
+| [Claude Code](https://claude.com/claude-code) | Builds features with you |
+| [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Manages specs and changes |
+| [Betterleaks](https://github.com/betterleaks/betterleaks) | Stops secrets being committed |
+| [Opengrep](https://github.com/opengrep/opengrep) | Scans code for security problems |
+| [jq](https://jqlang.org) | Used by the guard that keeps spec and code edits apart |
 
-Add your project's own details under `context`, such as what the app is and which tools it uses.
-
-### `security/`
-
-`rules.yaml` has five starting rules for JavaScript and TypeScript: predictable random numbers, secrets printed to the console, weak encryption, and user input reaching a shell command or a file path. They are not a full security review. Add rules for your own project's risks.
-
-`rules.js` holds good and bad examples that test those rules. It is never run. After changing a rule, run:
+Then turn on the Git hooks, once in every clone:
 
 ```bash
-opengrep test --config security/rules.yaml security/rules.js
+git config core.hooksPath .githooks
 ```
 
-## Making it yours
+### Find your way around
 
-- **Unit test tool:** none is chosen yet. Claude will need one for your first feature, so say which you want.
-- **Python instead of JavaScript:** change `stack` in `config.yaml`. The acceptance test skill supports Python, but the security rules would need Python versions. The JavaScript setup is the only one that has been tried here.
-- **Commit rules:** edit `.githooks/commit-msg` and `CLAUDE.md`.
+| Path | What is in it |
+| --- | --- |
+| `bin/pm.js` | Connects the commands to the terminal |
+| `src/cli.js` | The commands and the hometown question |
+| `src/entries.js` | Adding, finding, changing and removing passwords |
+| `src/vault.js` | Encryption and saving the file |
+| `test/` | Unit tests |
+| `acceptance-tests/` | Runs the scenarios against the real command |
+| `openspec/` | What the app should do, written as scenarios |
 
-## Credits
+### Add or change a feature
 
-This template builds on:
+Write the spec first, then the code:
 
-- [OpenSpec](https://github.com/Fission-AI/OpenSpec)
-- [intent-driven-dev/skills](https://github.com/intent-driven-dev/skills) and [openspec-schemas](https://github.com/intent-driven-dev/openspec-schemas), MIT
-- [mattpocock/skills](https://github.com/mattpocock/skills), MIT
-- [opengrep/skills](https://github.com/opengrep/skills), MIT
+1. `/openspec-propose "describe your feature"`
+2. Review the plan and commit it.
+3. `/openspec-apply-change`
+4. `/openspec-archive-change`
 
-Copied skills and schemas keep their license files in their own folders. This repo is under the MIT license.
+The project rules Claude follows are in `CLAUDE.md`.
+
+### Run the tests
+
+```bash
+npm test                      # unit tests
+cd acceptance-tests
+npm install                   # once
+npm test                      # scenarios
+```
+
+The scenario report is written to `acceptance-tests/reports/cucumber-report.html`. Open it in a web browser.
+
+## Built using
+
+This project was built from the [SDD-BDD-TDD Harness](https://github.com/CodesByNeeraj/SDD-BDD-TDD-Harness) template, which covers how the workflow and its checks work.
+
+It is under the MIT license. See `LICENSE`.
