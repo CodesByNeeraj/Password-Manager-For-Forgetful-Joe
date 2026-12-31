@@ -33,8 +33,8 @@ Add and list:
 - [x] 2.16 `the output of listing accounts does not show {string}`
 
 Encryption at rest:
-- [ ] 2.17 `someone reads the vault file`
-- [ ] 2.18 `it does not contain {string}`
+- [x] 2.17 `someone reads the vault file`
+- [x] 2.18 `it does not contain {string}`
 
 View, update, delete:
 - [ ] 2.19 `viewing {string} shows {string}`
