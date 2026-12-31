@@ -26,4 +26,34 @@ function addEntry(data, name, password) {
 
 const listNames = (data) => data.accounts.map((a) => a.name);
 
-module.exports = { newData, assertNew, addEntry, listNames, requireValue };
+function getEntry(data, name) {
+  const entry = find(data, name);
+  if (!entry) throw new UserError('Account not found');
+  return entry;
+}
+
+function updateEntry(data, name, password) {
+  const entry = getEntry(data, name);
+  requireValue(password, 'Password');
+  entry.password = password;
+}
+
+function removeEntry(data, name) {
+  data.accounts.splice(data.accounts.indexOf(getEntry(data, name)), 1);
+}
+
+function checkAnswer(data, answer) {
+  if (normalise(answer) !== data.answer) throw new UserError('Wrong answer');
+}
+
+module.exports = {
+  newData,
+  assertNew,
+  addEntry,
+  listNames,
+  getEntry,
+  updateEntry,
+  removeEntry,
+  checkAnswer,
+  requireValue,
+};

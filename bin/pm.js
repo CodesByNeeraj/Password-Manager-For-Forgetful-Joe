@@ -10,10 +10,22 @@ const terminal = Boolean(process.stdin.isTTY);
 const muted = new Writable({ write: (chunk, encoding, done) => done() });
 let input;
 let lines;
+let cleanUp = () => {};
+
+function interrupt() {
+  cleanUp();
+  process.stdout.write('', () => process.exit(130));
+}
+process.on('SIGINT', interrupt);
+process.on('SIGTERM', interrupt);
 
 // Opened at the first prompt, so commands that never prompt do not wait on stdin.
 function openInput() {
   input = readline.createInterface({ input: process.stdin, output: muted, terminal });
+  // On a terminal, Ctrl-C arrives here as a key press and not as a signal.
+  input.on('SIGINT', interrupt);
+  // Ignore Ctrl-Z, which would suspend with a password still showing.
+  input.on('SIGTSTP', () => {});
   lines = input[Symbol.asyncIterator]();
 }
 
@@ -28,7 +40,7 @@ const io = {
   },
   out: (text) => process.stdout.write(text),
   err: (text) => process.stderr.write(text),
-  onInterrupt: () => {},
+  onInterrupt: (handler) => (cleanUp = handler),
 };
 
 run(process.argv.slice(2), io).then((code) => {

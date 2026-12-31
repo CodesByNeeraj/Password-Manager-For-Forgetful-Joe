@@ -73,6 +73,51 @@ test('adding an existing account does not ask for a new password', async () => {
   assert.equal(again.prompts.length, 1);
 });
 
+async function initWithGoogle() {
+  await init();
+  await pm(['add', 'google'], 'correct-horse', 'first');
+}
+
+test('view asks master password, hometown, then hides on the alternate screen', async () => {
+  await initWithGoogle();
+  const result = await pm(['view', 'google'], 'correct-horse', 'Ipoh', '');
+  assert.deepEqual(result.prompts, [
+    'Master password: ',
+    "Tell me the name of your mother's hometown: ",
+    'Press Enter to hide',
+  ]);
+  assert.equal(result.out, '\x1b[?1049h\x1b[Hfirst\n\x1b[?1049l');
+});
+
+test('a wrong answer shows, changes and deletes nothing', async () => {
+  await initWithGoogle();
+  for (const command of ['view', 'update', 'delete']) {
+    const result = await pm([command, 'google'], 'correct-horse', 'Penang', 'second');
+    assert.equal(result.code, 1, command);
+    assert.match(result.err, /Wrong answer/);
+    assert.equal(result.out, '', command);
+    assert.equal(result.prompts.length, 2, command);
+  }
+  assert.match((await pm(['view', 'google'], 'correct-horse', 'Ipoh')).out, /first/);
+});
+
+test('an unknown account is reported before the hometown question', async () => {
+  await init();
+  for (const command of ['view', 'update', 'delete']) {
+    const result = await pm([command, 'twitter'], 'correct-horse');
+    assert.match(result.err, /Account not found/);
+    assert.equal(result.prompts.length, 1, command);
+  }
+});
+
+test('update and delete change what is stored', async () => {
+  await initWithGoogle();
+  await pm(['update', 'google'], 'correct-horse', 'Ipoh', 'second');
+  assert.match((await pm(['view', 'google'], 'correct-horse', 'Ipoh')).out, /second/);
+  await pm(['delete', 'google'], 'correct-horse', 'Ipoh');
+  assert.match((await pm(['list'], 'correct-horse')).out, /No accounts saved/);
+});
+
 test('unknown commands and missing names print usage', async () => {
   for (const argv of [[], ['nope'], ['add'], ['list', 'extra'], ['--bad']]) {
     const result = await pm(argv);

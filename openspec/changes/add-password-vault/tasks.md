@@ -37,17 +37,17 @@ Encryption at rest:
 - [x] 2.18 `it does not contain {string}`
 
 View, update, delete:
-- [ ] 2.19 `viewing {string} shows {string}`
-- [ ] 2.20 `Joe views {string} answering {string}`
-- [ ] 2.21 `the command waits for Enter`
-- [ ] 2.22 `Joe presses Enter`
-- [ ] 2.23 `{string} is no longer on screen`
-- [ ] 2.24 `Joe interrupts the command`
-- [ ] 2.25 `Joe updates {string} to {string} answering {string}`
-- [ ] 2.26 `Joe deletes {string} answering {string}`
-- [ ] 2.27 `Joe tries to view/update/delete {string}`
+- [x] 2.19 `viewing {string} shows {string}`
+- [x] 2.20 `Joe views {string} answering {string}`
+- [x] 2.21 `the command waits for Enter`
+- [x] 2.22 `Joe presses Enter`
+- [x] 2.23 `{string} is no longer on screen`
+- [x] 2.24 `Joe interrupts the command`
+- [x] 2.25 `Joe updates {string} to {string} answering {string}`
+- [x] 2.26 `Joe deletes {string} answering {string}`
+- [x] 2.27 `Joe tries to view/update/delete {string}`
 
 ## 3. Completion
 
-- [ ] 3.1 Run the full suite: every scenario passes, zero pending or undefined steps, HTML report generated
+- [x] 3.1 Run the full suite: every scenario passes, zero pending or undefined steps, HTML report generated
 - [ ] 3.2 Check by hand that typed secrets are not echoed, and a viewed password is gone from screen and scrollback after Enter and after Ctrl-C

@@ -2,11 +2,18 @@
 const fs = require('node:fs');
 const { parseArgs } = require('node:util');
 const { createVault, openVault, saveVault } = require('./vault.js');
-const { newData, assertNew, addEntry, listNames, requireValue } = require('./entries.js');
+const entries = require('./entries.js');
 const { UserError } = require('./errors.js');
 
+const { newData, assertNew, addEntry, listNames, requireValue } = entries;
+
 const USAGE = 'Usage: pm <init|add|list|view|update|delete> [account]';
-const TAKES_ACCOUNT = { init: false, list: false, add: true };
+const TAKES_ACCOUNT = { init: false, list: false, add: true, view: true, update: true, delete: true };
+const QUESTION = "Tell me the name of your mother's hometown: ";
+
+// The terminal's alternate screen: leaving it restores what was there, with nothing in scrollback.
+const ENTER_SCREEN = '\x1b[?1049h\x1b[H';
+const LEAVE_SCREEN = '\x1b[?1049l';
 
 async function init(io) {
   if (fs.existsSync(io.vaultPath)) throw new UserError('A vault already exists');
@@ -15,7 +22,7 @@ async function init(io) {
   const again = await io.ask('Repeat master password: ');
   requireValue(password, 'Master password');
   if (password !== again) throw new UserError('Master passwords do not match');
-  const hometown = await io.ask("Tell me the name of your mother's hometown: ");
+  const hometown = await io.ask(QUESTION);
   createVault(io.vaultPath, password, newData(hometown));
   io.out('Vault created\n');
 }
@@ -27,8 +34,46 @@ async function unlock(io) {
   return { data, save: () => saveVault(io.vaultPath, password, data) };
 }
 
+// Unlocks, checks the account exists, then asks the hometown question.
+async function challenge(io, account) {
+  const vault = await unlock(io);
+  const entry = entries.getEntry(vault.data, account);
+  entries.checkAnswer(vault.data, await io.ask(QUESTION));
+  return { ...vault, entry };
+}
+
+async function reveal(io, password) {
+  io.onInterrupt(() => io.out(LEAVE_SCREEN));
+  io.out(`${ENTER_SCREEN}${password}\n`);
+  try {
+    await io.ask('Press Enter to hide');
+  } finally {
+    io.out(LEAVE_SCREEN);
+    io.onInterrupt(() => {});
+  }
+}
+
 const commands = {
   init,
+
+  async view(io, account) {
+    const { entry } = await challenge(io, account);
+    await reveal(io, entry.password);
+  },
+
+  async update(io, account) {
+    const { data, save, entry } = await challenge(io, account);
+    entries.updateEntry(data, account, await io.ask('New password: '));
+    save();
+    io.out(`Updated ${entry.name}\n`);
+  },
+
+  async delete(io, account) {
+    const { data, save, entry } = await challenge(io, account);
+    entries.removeEntry(data, account);
+    save();
+    io.out(`Deleted ${entry.name}\n`);
+  },
 
   async list(io) {
     const { data } = await unlock(io);
