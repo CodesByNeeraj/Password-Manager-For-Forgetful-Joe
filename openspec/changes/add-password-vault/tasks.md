@@ -1,12 +1,12 @@
 ## 1. First-time setup
 
-- [ ] 1.1 Confirm `stack: javascript` in `openspec/config.yaml`
-- [ ] 1.2 Set up the application skeleton (`package.json`, `pm` entry point, `npm test` using `node:test`)
+- [x] 1.1 Confirm `stack: javascript` in `openspec/config.yaml`
+- [x] 1.2 Set up the application skeleton (`package.json`, `pm` entry point, `npm test` using `node:test`)
 - [ ] 1.3 Create `acceptance-tests/` as an independent JavaScript project that drives the real CLI with a temporary `PM_VAULT` per scenario
-- [ ] 1.4 Copy the acceptance-test-authoring skill's JavaScript reference files verbatim into `acceptance-tests/`, per its setup guide
-- [ ] 1.5 Make the test command always write an HTML report under `acceptance-tests/reports/`
-- [ ] 1.6 Add the spec-lint command and gitignore `acceptance-tests/.extracted/` and `acceptance-tests/reports/`
-- [ ] 1.7 Write `acceptance-tests/README.md` with how to run the suite and where the report is
+- [x] 1.4 Copy the acceptance-test-authoring skill's JavaScript reference files verbatim into `acceptance-tests/`, per its setup guide
+- [x] 1.5 Make the test command always write an HTML report under `acceptance-tests/reports/`
+- [x] 1.6 Add the spec-lint command and gitignore `acceptance-tests/.extracted/` and `acceptance-tests/reports/`
+- [x] 1.7 Write `acceptance-tests/README.md` with how to run the suite and where the report is
 
 ## 2. Step definitions
 
